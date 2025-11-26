@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>App Demo Bobesponja</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #001f3f;
+      color: white;
+      margin: 0;
+      padding: 0;
+    }
+    nav {
+      display: flex;
+      background-color: #0074D9;
+      justify-content: space-around;
+      padding: 12px;
+    }
+    nav button {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .section {
+      display: none;
+      padding: 20px;
+    }
+    .active {
+      display: block;
+    }
+    .mensaje {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .mensaje img, .mensaje video {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      margin-right: 10px;
+      object-fit: cover;
+    }
+    .emoji {
+      display: inline-block;
+      animation: bounce 1s infinite;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    .avatar-box {
+      width: 150px;
+      height: 150px;
+      border: 2px dashed #ccc;
+      border-radius: 10px;
+      overflow: hidden;
+      background-color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+    .premium {
+      background-color: #3D9970;
+      padding: 10px;
+      border-radius: 5px;
+      margin-top: 10px;
+    }
+    input, select {
+      padding: 8px;
+      margin: 5px 0;
+      font-size: 16px;
+    }
+    button {
+      padding: 8px 12px;
+      font-size: 16px;
+      background-color: #FF851B;
+      border: none;
+      color: white;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .verde { color: #2ECC40; }
+    .amarillo { color: #FFDC00; }
+    .rosa { color: #F012BE; }
+    .naranja { color: #FF851B; }
+    .morado { color: #B10DC9; }
+    .azul { color: #7FDBFF; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <button onclick="mostrarSeccion('chat')">Chat</button>
+  <button onclick="mostrarSeccion('perfil')">Perfil</button>
+  <button onclick="mostrarSeccion('tienda')">Tienda</button>
+</nav>
+
+<div id="chat" class="section active">
+  <h2>💬 Chat General</h2>
+  <div id="mensajes"></div>
+  <input type="text" id="mensaje" placeholder="Escribe tu mensaje">
+  <select id="estiloTexto">
+    <option value="normal">Normal</option>
+    <option value="verde">Verde</option>
+    <option value="amarillo">Amarillo</option>
+    <option value="rosa">Rosa</option>
+    <option value="naranja">Naranja</option>
+    <option value="morado">Morado</option>
+    <option value="azul">Azul</option>
+  </select>
+  <button onclick="enviarMensaje()">Enviar</button>
+</div>
+
+<div id="perfil" class="section">
+  <h2>👤 Tu Perfil</h2>
+  <div class="avatar-box" id="previewAvatar"></div>
+  <p><strong>Nombre:</strong> <span id="nombrePerfil"></span></p>
+  <p><strong>Edad:</strong> <span id="edadPerfil"></span></p>
+  <input type="file" id="archivo" accept="image/*,video/*" onchange="guardarArchivo()">
+</div>
+
+<div id="tienda" class="section">
+  <h2>🛍️ Tienda</h2>
+  <p>Canjea tu código para activar el modo premium:</p>
+  <input type="text" id="codigoInput" placeholder="Ingresa tu código">
+  <button onclick="canjearCodigo()">Activar</button>
+  <div id="resultado"></div>
+</div>
+
+<script>
+  let usuario = JSON.parse(localStorage.getItem('usuario')) || {
+    nombre: "Bobesponja",
+    edad: 20,
+    avatar: null,
+    premium: false
+  };
+  let mensajes = JSON.parse(localStorage.getItem('mensajes')) || [];
+
+  const codigosValidos = ["VIP2025", "1025", "2005", "199", "5", "500", "1000"];
+
+  document.getElementById('nombrePerfil').textContent = usuario.nombre;
+  document.getElementById('edadPerfil').textContent = usuario.edad;
+
+  function mostrarSeccion(id) {
+    document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function guardarArchivo() {
+    const file = document.getElementById('archivo').files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      usuario.avatar = { type: file.type, data: e.target.result };
+      localStorage.setItem('usuario', JSON.stringify(usuario));
+      mostrarAvatar();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function mostrarAvatar() {
+    const preview = document.getElementById('previewAvatar');
+    preview.innerHTML = '';
+    if (!usuario.avatar) return;
+    if (usuario.avatar.type.startsWith('image')) {
+      preview.innerHTML = `<img src="${usuario.avatar.data}">`;
+    } else if (usuario.avatar.type.startsWith('video')) {
+      preview.innerHTML = `<video src="${usuario.avatar.data}" autoplay loop muted></video>`;
+    }
+  }
+
+  function enviarMensaje() {
+    const texto = document.getElementById('mensaje').value.trim();
+    const estilo = document.getElementById('estiloTexto').value;
+    if (!texto) return;
+
+    let contenido = `<span class="${estilo}">${texto}</span>`;
+    if (usuario.premium) {
+      contenido += ' <span class="emoji">✨</span>';
+    }
+
+    const nuevo = {
+      nombre: usuario.nombre,
+      edad: usuario.edad,
+      avatar: usuario.avatar,
+      texto: contenido
+    };
+
+    mensajes.push(nuevo);
+    localStorage.setItem('mensajes', JSON.stringify(mensajes));
+    mostrarMensajes();
+    document.getElementById('mensaje').value = '';
+  }
+
+  function mostrarMensajes() {
+    const contenedor = document.getElementById('mensajes');
+    contenedor.innerHTML = '';
+    mensajes.forEach(msg => {
+      let avatarHTML = '';
+      if (msg.avatar) {
+        if (msg.avatar.type.startsWith('image')) {
+          avatarHTML = `<img src="${msg.avatar.data}">`;
+        } else if (msg.avatar.type.startsWith('video')) {
+          avatarHTML = `<video src="${msg.avatar.data}" autoplay loop muted></video>`;
+        }
+      }
+      contenedor.innerHTML += `
+        <div class="mensaje">
+          ${avatarHTML}
+          <div>
+            <strong>${msg.nombre} (${msg.edad})</strong><br>
+            ${msg.texto}
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  function canjearCodigo() {
+    const codigo = document.getElementById('codigoInput').value.trim();
+    const resultado = document.getElementById('resultado');
+    if (codigosValidos.includes(codigo)) {
+      usuario.premium = true;
+      localStorage.setItem('usuario', JSON.stringify(usuario));
+      resultado.innerHTML = "<div class='premium'>🎉 ¡Suscripción activada correctamente!</div>";
+    } else {
+      resultado.innerHTML = "<div style='color:red;'>❌ Código inválido</div>";
+    }
+  }
+
+  mostrarAvatar();
+  mostrarMensajes();
+</script>
+
+</body>
+</html>
